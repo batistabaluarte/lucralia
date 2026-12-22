@@ -25,6 +25,7 @@
 <section class="tela ativa" id="tela-precificar">
   <h2>Quanto cobrar?</h2>
   <p class="intro">Primeiro escolha o seu ramo. O app mostra os campos certos da sua profissão, com um exemplo preenchido que você pode editar. O resultado é sempre o mesmo: preço sugerido, lucro de verdade e o detalhamento.</p>
+<p class="intro ajuda-aviso">🤔 <b>Não sabe algum valor?</b> Nos campos difíceis tem o botão <b>“Não sei, me ajuda”</b>: o app estima com perguntas fáceis ou valores típicos, para você começar. Depois é só ajustar com o número real.</p>
 
   <h3>Qual é o seu ramo?</h3>
   <div class="nichos" id="nichos"></div>
@@ -91,8 +92,8 @@
   <p class="intro">Quantas vendas por mês para pagar todas as contas e não ficar no vermelho — e quantas para bater sua meta de lucro.</p>
   <button class="secundario" id="btnImportarEquilibrio">Usar os números da calculadora de preço</button>
   <div class="grade">
-    <label>Custos fixos do mês (R$)<input id="e-fixos" inputmode="decimal" type="number" step="any">
-      <small>Aluguel, luz, internet, seu salário…</small></label>
+    <div class="campo"><label>Custos fixos do mês (R$)<input id="e-fixos" inputmode="decimal" type="number" step="any">
+      <small>Aluguel, luz, internet, seu salário…</small></label><div class="ajuda-slot" id="ajuda-e-fixos"></div></div>
     <label>Preço de venda (R$)<input id="e-preco" inputmode="decimal" type="number" step="any"></label>
     <label>Custo de cada venda (R$)<input id="e-custo" inputmode="decimal" type="number" step="any">
       <small>Produto + embalagem + seu tempo + frete. Sem os custos fixos.</small></label>
@@ -114,7 +115,7 @@
     <label>Custo total de cada venda (R$)<input id="c-custo" inputmode="decimal" type="number" step="any">
       <small>Tudo que você gasta para entregar, sem as taxas da venda.</small></label>
     <label>Desconto que pensa em dar (%)<input id="c-desconto" inputmode="decimal" type="number" step="any"></label>
-    <label>Taxa do cartão parcelado (%)<input id="c-cartao" inputmode="decimal" type="number" step="any"></label>
+    <div class="campo"><label>Taxa do cartão parcelado (%)<input id="c-cartao" inputmode="decimal" type="number" step="any"></label><div class="ajuda-slot" id="ajuda-c-cartao"></div></div>
     <label>Desconto no Pix à vista (%)<input id="c-pix" inputmode="decimal" type="number" step="any"></label>
   </div>
   <div id="c-resultado" class="resultado"></div>
@@ -169,6 +170,7 @@
   <button data-tela="apoiar"><span>❤️</span>Apoiar</button>
 </nav>
 <script src="calc.js"></script>
+<script src="ajuda.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -158,9 +158,15 @@ function selecionarNicho(id, usarExemplo) {
   document.querySelectorAll('#nichos button').forEach(b => b.classList.toggle('ativo', b.dataset.nicho === id));
   $('nicho-desc').textContent = n.emoji + ' ' + n.desc;
   $('p-campos').innerHTML = '<div class="grade">' + n.campos.map(c =>
-    `<label>${c.rotulo}<input id="p-${c.id}" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-     <small>${c.ajuda}</small></label>`).join('') + '</div>';
-  n.campos.forEach(c => $('p-' + c.id).addEventListener('input', calcularPreco));
+    `<div class="campo"><label>${c.rotulo}<input id="p-${c.id}" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+     <small>${c.ajuda}</small></label><div class="ajuda-slot" id="ajuda-${c.id}"></div></div>`).join('') + '</div>';
+  n.campos.forEach(c => {
+    $('p-' + c.id).addEventListener('input', calcularPreco);
+    /* campo difícil ganha o botão "Não sei, me ajuda" (ajuda.js) */
+    const cfg = window.LucraliaAjuda && LucraliaAjuda.ajudaDoCampo(c.id, id);
+    if (cfg) LucraliaAjuda.montarAjuda($('ajuda-' + c.id),
+      { ...cfg, nicho: id }, $('p-' + c.id), calcularPreco);
+  });
   if (usarExemplo) {
     setVal('p-nome', n.exemplo.nome);
     n.campos.forEach(c => setVal('p-' + c.id, n.exemplo[c.id]));
@@ -433,11 +439,26 @@ $('btnInstalar').addEventListener('click', async () => {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* assistentes também no equilíbrio (custos fixos) e nos cenários (cartão) */
+if (window.LucraliaAjuda) {
+  LucraliaAjuda.montarAjuda($('ajuda-e-fixos'), { tipo: 'fixos', nicho: 'produto' },
+    $('e-fixos'), calcularEquilibrio);
+  LucraliaAjuda.montarAjuda($('ajuda-c-cartao'), { tipo: 'taxas', grupo: 'cartao', nicho: 'produto' },
+    $('c-cartao'), calcularCenarios);
+}
+
 /* começa no produto físico com o exemplo do bolo já calculado */
 montarNichos();
 selecionarNicho('produto', true);
 window.scrollTo({ top: 0 });
-/* link direto: #equilibrio, #produtos etc., ou #nicho-palestrante */
+/* link direto: #equilibrio, #produtos etc., #nicho-palestrante
+   ou #nicho-motorista-ajuda-manutencaoKm (abre o assistente do campo) */
 const abaInicial = location.hash.replace('#', '');
-if (abaInicial.startsWith('nicho-') && NICHOS[abaInicial.slice(6)]) selecionarNicho(abaInicial.slice(6), true);
+const mAjuda = abaInicial.match(/^nicho-([a-z]+)-ajuda-([A-Za-z]+)$/);
+if (mAjuda && NICHOS[mAjuda[1]]) {
+  selecionarNicho(mAjuda[1], true);
+  const slot = $('ajuda-' + mAjuda[2]);
+  const btnAjuda = slot && slot.querySelector('.ajuda-btn');
+  if (btnAjuda) { btnAjuda.click(); }
+} else if (abaInicial.startsWith('nicho-') && NICHOS[abaInicial.slice(6)]) selecionarNicho(abaInicial.slice(6), true);
 else if (document.querySelector(`nav button[data-tela="${abaInicial}"]`)) irPara(abaInicial);
