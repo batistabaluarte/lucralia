@@ -27,6 +27,13 @@ const FIXOS = (qtdId, qtdRotulo) => [
   F('custosFixosMes', 'Custos fixos do mês (R$)', 'Aluguel, luz, internet… tudo que você paga todo mês, vendendo ou não.'),
   F(qtdId, qtdRotulo, 'Divide os custos fixos entre cada venda ou trabalho.')
 ];
+/* Produção em lote: quem faz vários de uma vez (6 frangos na mesma
+   fornada) não gasta o tempo inteiro em cada unidade. O app divide
+   tempo, mão de obra e gás/luz/água do lote pelas unidades. */
+const LOTE = (pergunta, exemplo) => F('unidadesLote', pergunta,
+  'Ex.: ' + exemplo + ' Se você faz um por vez, deixe 1. O tempo e o gás/luz/água do lote são divididos por essa quantidade.');
+const UTILIDADES_LOTE = F('utilidadesLote', 'Gás, luz e água do lote inteiro (R$)',
+  'O gasto da fornada/lote todo, não de cada unidade. O app divide pelos que saem de uma vez. Não sabe? Toque em “Não sei, me ajuda”.');
 
 const NICHOS = {
   palestrante: { emoji: '🎤', nome: 'Palestrante', unidade: 'por palestra',
@@ -76,23 +83,29 @@ const NICHOS = {
     ],
     exemplo: { nome: 'Entrega de encomenda (exemplo)', km: 8, consumoKmL: 40, precoCombustivel: 6, manutencaoKm: 0.3, tempoMin: 30, valorHora: 20, custosFixosMes: 300, corridasMes: 300, taxaApp: 15, impostos: 0, margem: 35 } },
   calcados: { emoji: '👟', nome: 'Fabricante de calçados', unidade: 'por par',
-    desc: 'Para quem fabrica calçados: material e mão de obra por par, perdas de produção, embalagem e o preço do par e do lote.',
+    desc: 'Para quem fabrica calçados: material e mão de obra por par, perdas de produção, embalagem e o preço do par e do lote. Se produz em lote, o tempo total é dividido pelos pares que saem de uma vez.',
     campos: [
       F('materialPar', 'Material por par (R$)', 'Couro, tecido, sola, cola, linha, ilhós… tudo que entra num par.'),
-      F('maoObraPar', 'Mão de obra por par (R$)', 'Quanto custa produzir um par, somando corte, costura e montagem.'),
+      F('maoObraPar', 'Mão de obra por par (R$)', 'Quanto custa produzir um par, somando corte, costura e montagem. Se você preencher o tempo do lote abaixo, ele substitui este campo.'),
+      LOTE('Você faz quantos pares de uma vez?', 'corta e monta 12 pares por lote, coloque 12.'),
+      F('tempoLoteMin', 'Tempo total de preparo do lote (minutos) — opcional', 'Tempo para fazer o lote inteiro. Ex.: 360 minutos para 12 pares. Preenchendo aqui, a mão de obra por par sai desse tempo dividido.'),
+      F('valorHora', 'Quanto vale a hora de quem produz (R$)', 'Usado junto com o tempo do lote.'),
+      UTILIDADES_LOTE,
       F('perdasPct', 'Perdas / refugo (%)', 'Pares com defeito ou material perdido. Ex.: 10 quer dizer que de cada 10 pares, 1 se perde.'),
       F('embalagemPar', 'Embalagem por par (R$)', 'Caixa, papel de seda, etiqueta…'),
       ...FIXOS('paresMes', 'Pares produzidos por mês (estimativa)'),
       ...TAXAS_GERAIS,
       MARGEM,
-      F('tamanhoLote', 'Pares por lote (opcional)', 'Para ver o preço e o lucro do lote fechado. Ex.: 12')
+      F('tamanhoLote', 'Pares por lote de venda (opcional)', 'Para ver o preço e o lucro do lote fechado que você vende. Ex.: 12')
     ],
-    exemplo: { nome: 'Tênis casual (exemplo)', materialPar: 40, maoObraPar: 30, perdasPct: 10, embalagemPar: 3, custosFixosMes: 2000, paresMes: 500, taxaCartao: 5, taxaMarketplace: 10, impostos: 0, margem: 35, tamanhoLote: 12 } },
+    exemplo: { nome: 'Tênis casual (exemplo)', materialPar: 40, maoObraPar: 30, unidadesLote: 12, tempoLoteMin: 360, valorHora: 60, utilidadesLote: 0, perdasPct: 10, embalagemPar: 3, custosFixosMes: 2000, paresMes: 500, taxaCartao: 5, taxaMarketplace: 10, impostos: 0, margem: 35, tamanhoLote: 12 } },
   sorvete: { emoji: '🍦', nome: 'Fabricante de sorvete', unidade: 'por pote',
-    desc: 'Para quem fabrica sorvete ou açaí: custo da batelada, rendimento em potes, perdas e o preço por pote e por litro.',
+    desc: 'Para quem fabrica sorvete ou açaí: custo da batelada, rendimento em potes, perdas e o preço por pote e por litro. A batelada é o lote: ingredientes, energia e seu tempo são divididos pelos potes.',
     campos: [
       F('ingredientesBatelada', 'Ingredientes da batelada (R$)', 'Leite, creme, açúcar, sabor… tudo que entra numa produção.'),
       F('energiaBatelada', 'Energia da batelada (R$)', 'Luz da máquina, freezer e refrigeração dessa produção.'),
+      F('tempoBateladaMin', 'Tempo total de preparo da batelada (minutos)', 'Seu tempo na produção inteira. O app divide pelos potes que ela rende.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
       F('rendimentoPotes', 'Quantos potes a batelada rende', 'Quantidade de potes que saem de uma produção.'),
       F('perdasPct', 'Perdas (%)', 'Sorvete que derrete, quebra ou não vende. Ex.: 10'),
       F('embalagemPote', 'Embalagem por pote (R$)', 'Pote, tampa, rótulo, colher…'),
@@ -101,20 +114,22 @@ const NICHOS = {
       ...TAXAS_GERAIS,
       MARGEM
     ],
-    exemplo: { nome: 'Sorvete de creme 500ml (exemplo)', ingredientesBatelada: 120, energiaBatelada: 20, rendimentoPotes: 50, perdasPct: 10, embalagemPote: 1, tamanhoPoteMl: 500, custosFixosMes: 900, potesMes: 900, taxaCartao: 10, taxaMarketplace: 0, impostos: 0, margem: 40 } },
+    exemplo: { nome: 'Sorvete de creme 500ml (exemplo)', ingredientesBatelada: 120, energiaBatelada: 20, tempoBateladaMin: 60, valorHora: 20, rendimentoPotes: 50, perdasPct: 10, embalagemPote: 1, tamanhoPoteMl: 500, custosFixosMes: 900, potesMes: 900, taxaCartao: 10, taxaMarketplace: 0, impostos: 0, margem: 40 } },
   produto: { emoji: '📦', nome: 'Produto físico', unidade: 'por venda',
-    desc: 'Para quem vende ou cria produto físico de qualquer tipo: custo, embalagem, seu tempo, frete, taxas e margem.',
+    desc: 'Para quem vende ou cria produto físico de qualquer tipo: custo, embalagem, seu tempo, frete, taxas e margem. Se faz vários de uma vez, como 6 frangos na mesma fornada, o tempo e o gás são divididos entre eles.',
     campos: [
-      F('custoProduto', 'Custo do produto / insumos (R$)', 'Matéria-prima, mercadoria, ingredientes…'),
-      F('embalagem', 'Embalagem (R$)', 'Caixa, sacola, etiqueta, pote…'),
-      F('tempoMin', 'Tempo que você gasta (minutos)', 'Seu tempo também é custo.'),
+      F('custoProduto', 'Custo do produto / insumos por unidade (R$)', 'Matéria-prima, mercadoria, ingredientes de cada unidade. Ex.: ingredientes de 1 frango.'),
+      F('embalagem', 'Embalagem por unidade (R$)', 'Caixa, sacola, etiqueta, pote… de cada unidade.'),
+      LOTE('Você faz quantos de uma vez?', '6 frangos assados na mesma fornada, coloque 6.'),
+      F('tempoMin', 'Tempo total de preparo do lote (minutos)', 'Tempo para fazer o lote inteiro, não cada unidade. Ex.: 90 minutos para os 6 frangos. O app divide pelos que saem de uma vez.'),
       F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
+      UTILIDADES_LOTE,
       F('frete', 'Frete / entrega por venda (R$)', 'Se o cliente paga o frete à parte, deixe zero.'),
       ...FIXOS('vendasMes', 'Vendas por mês (estimativa)'),
       ...TAXAS_GERAIS,
       MARGEM
     ],
-    exemplo: { nome: 'Bolo caseiro (exemplo)', custoProduto: 18, embalagem: 3.5, tempoMin: 60, valorHora: 20, frete: 0, custosFixosMes: 600, vendasMes: 60, taxaCartao: 0, taxaMarketplace: 0, impostos: 0, margem: 35 } },
+    exemplo: { nome: 'Bolo caseiro (exemplo)', custoProduto: 18, embalagem: 3.5, unidadesLote: 1, tempoMin: 60, valorHora: 20, utilidadesLote: 0, frete: 0, custosFixosMes: 600, vendasMes: 60, taxaCartao: 0, taxaMarketplace: 0, impostos: 0, margem: 35 } },
   infoproduto: { emoji: '💻', nome: 'Infoproduto / digital', unidade: 'por venda',
     desc: 'Para curso, ebook, planilha, mentoria gravada e qualquer produto digital: produção rateada, plataforma, afiliado, tráfego e reembolso na conta.',
     campos: [
@@ -130,18 +145,20 @@ const NICHOS = {
     ],
     exemplo: { nome: 'Curso online (exemplo)', custoProducao: 10000, vendasEsperadas: 500, trafegoPorVenda: 15, outrosCustosVenda: 0, taxaPlataforma: 10, comissaoAfiliado: 30, reembolsoPct: 5, impostos: 10, margem: 20 } },
   servico: { emoji: '🛠️', nome: 'Serviço (geral)', unidade: 'por serviço',
-    desc: 'Para prestador de serviço de qualquer área: materiais, seu tempo, deslocamento, taxas e margem.',
+    desc: 'Para prestador de serviço de qualquer área: materiais, seu tempo, deslocamento, taxas e margem. Se atende vários de uma vez, como aula ou turma, o tempo é dividido entre eles.',
     campos: [
-      F('custoProduto', 'Materiais do serviço (R$)', 'Produtos e materiais que você usa no atendimento.'),
-      F('embalagem', 'Descartáveis / embalagem (R$)', 'Luvas, toalhas, embalagem… se houver.'),
-      F('tempoMin', 'Tempo do serviço (minutos)', 'Quanto tempo você leva em cada atendimento.'),
+      F('custoProduto', 'Materiais do serviço por atendimento (R$)', 'Produtos e materiais que você usa em cada atendimento.'),
+      F('embalagem', 'Descartáveis / embalagem por atendimento (R$)', 'Luvas, toalhas, embalagem… se houver.'),
+      LOTE('Você atende quantos de uma vez?', 'aula para 8 alunos ao mesmo tempo, coloque 8.'),
+      F('tempoMin', 'Tempo total do atendimento (minutos)', 'Tempo da sessão inteira. Ex.: 60 minutos de aula para a turma toda. O app divide pelos que você atende de uma vez.'),
       F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
+      UTILIDADES_LOTE,
       F('frete', 'Deslocamento por serviço (R$)', 'Combustível ou passagem para ir atender.'),
       ...FIXOS('vendasMes', 'Serviços por mês (estimativa)'),
       ...TAXAS_GERAIS,
       MARGEM
     ],
-    exemplo: { nome: 'Manicure completa (exemplo)', custoProduto: 6, embalagem: 0, tempoMin: 60, valorHora: 25, frete: 0, custosFixosMes: 800, vendasMes: 80, taxaCartao: 3.5, taxaMarketplace: 0, impostos: 0, margem: 40 } }
+    exemplo: { nome: 'Manicure completa (exemplo)', custoProduto: 6, embalagem: 0, unidadesLote: 1, tempoMin: 60, valorHora: 25, utilidadesLote: 0, frete: 0, custosFixosMes: 800, vendasMes: 80, taxaCartao: 3.5, taxaMarketplace: 0, impostos: 0, margem: 40 } }
 };
 
 let nichoAtual = 'produto', editandoId = null, ultimoCalculo = null, ultimosDados = null;
@@ -171,8 +188,14 @@ function selecionarNicho(id, usarExemplo) {
     setVal('p-nome', n.exemplo.nome);
     n.campos.forEach(c => setVal('p-' + c.id, n.exemplo[c.id]));
   }
+  garantirLote();
   $('p-aviso-salvar').textContent = '';
   calcularPreco();
+}
+/* Produto salvo antigo não tem lote: mostra 1 (um por vez), igual antes. */
+function garantirLote() {
+  const campoLote = $('p-unidadesLote');
+  if (campoLote && !campoLote.value) campoLote.value = 1;
 }
 function dadosPrecificar() {
   const d = { nome: val('p-nome').trim(), nicho: nichoAtual };
@@ -181,6 +204,10 @@ function dadosPrecificar() {
 }
 function extrasHtml(r) {
   const linhas = [];
+  if (r.loteProducao) linhas.push(
+    ['📦 Lote inteiro (' + r.loteProducao.unidades + ' de uma vez): custo total', BRL(r.loteProducao.custoTotal)],
+    ['Preço do lote inteiro', BRL(r.loteProducao.preco)],
+    ['Lucro do lote inteiro', BRL(r.loteProducao.lucro)]);
   if (r.precoPorKm) linhas.push(['Preço por km rodado', BRL(r.precoPorKm) + '/km']);
   if (r.precoLote) linhas.push(['Preço do lote fechado', BRL(r.precoLote)], ['Lucro do lote', BRL(r.lucroLote)]);
   if (r.precoPorLitro) linhas.push(['Preço por litro', BRL(r.precoPorLitro) + '/litro']);
@@ -234,16 +261,21 @@ $('p-nome').addEventListener('input', () => { $('p-aviso-salvar').textContent = 
 
 /* ---------- exemplos rápidos antigos (continuam acessíveis) ---------- */
 const EXEMPLOS = {
-  bolo:     { nicho: 'produto', nome:'Bolo caseiro (exemplo)', custoProduto:18, embalagem:3.5, tempoMin:60, valorHora:20, frete:0, custosFixosMes:600, vendasMes:60, taxaCartao:0, taxaMarketplace:0, impostos:0, margem:35 },
-  camiseta: { nicho: 'produto', nome:'Camiseta estampada (exemplo)', custoProduto:22, embalagem:2, tempoMin:15, valorHora:20, frete:0, custosFixosMes:900, vendasMes:100, taxaCartao:4.99, taxaMarketplace:14, impostos:0, margem:30 },
-  manicure: { nicho: 'servico', nome:'Manicure completa (exemplo)', custoProduto:6, embalagem:0, tempoMin:60, valorHora:25, frete:0, custosFixosMes:800, vendasMes:80, taxaCartao:3.5, taxaMarketplace:0, impostos:0, margem:40 },
-  marmita:  { nicho: 'produto', nome:'Marmita do dia (exemplo)', custoProduto:9, embalagem:1.2, tempoMin:20, valorHora:18, frete:4, custosFixosMes:1200, vendasMes:300, taxaCartao:0, taxaMarketplace:12, impostos:0, margem:25 }
+  bolo:     { nicho: 'produto', nome:'Bolo caseiro (exemplo)', custoProduto:18, embalagem:3.5, unidadesLote:1, tempoMin:60, valorHora:20, utilidadesLote:0, frete:0, custosFixosMes:600, vendasMes:60, taxaCartao:0, taxaMarketplace:0, impostos:0, margem:35 },
+  /* Frango assado em fornada: 6 de uma vez. Ingredientes e embalagem
+     são por frango; os 90 min de preparo e os R$ 12 de gás/luz/água
+     são da fornada inteira e o app divide por 6. */
+  frango:   { nicho: 'produto', nome:'Frango assado (exemplo)', custoProduto:20, embalagem:1.5, unidadesLote:6, tempoMin:90, valorHora:20, utilidadesLote:12, frete:0, custosFixosMes:600, vendasMes:240, taxaCartao:0, taxaMarketplace:0, impostos:0, margem:35 },
+  camiseta: { nicho: 'produto', nome:'Camiseta estampada (exemplo)', custoProduto:22, embalagem:2, unidadesLote:1, tempoMin:15, valorHora:20, utilidadesLote:0, frete:0, custosFixosMes:900, vendasMes:100, taxaCartao:4.99, taxaMarketplace:14, impostos:0, margem:30 },
+  manicure: { nicho: 'servico', nome:'Manicure completa (exemplo)', custoProduto:6, embalagem:0, unidadesLote:1, tempoMin:60, valorHora:25, utilidadesLote:0, frete:0, custosFixosMes:800, vendasMes:80, taxaCartao:3.5, taxaMarketplace:0, impostos:0, margem:40 },
+  marmita:  { nicho: 'produto', nome:'Marmita do dia (exemplo)', custoProduto:9, embalagem:1.2, unidadesLote:1, tempoMin:20, valorHora:18, utilidadesLote:0, frete:4, custosFixosMes:1200, vendasMes:300, taxaCartao:0, taxaMarketplace:12, impostos:0, margem:25 }
 };
 document.querySelectorAll('[data-exemplo]').forEach(b => b.addEventListener('click', () => {
   const ex = EXEMPLOS[b.dataset.exemplo];
   selecionarNicho(ex.nicho, false);
   setVal('p-nome', ex.nome);
   NICHOS[ex.nicho].campos.forEach(c => setVal('p-' + c.id, ex[c.id]));
+  garantirLote();
   calcularPreco();
   $('p-resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
@@ -284,8 +316,10 @@ function renderProdutos() {
   box.innerHTML = lista.map(p => {
     const nicho = NICHOS[p.dados.nicho] ? p.dados.nicho : 'produto';
     const r = Precifica.precificarNicho(nicho, p.dados);
+    const loteSalvo = parseInt(p.dados.unidadesLote, 10);
     const nums = r.erro ? '<span>Recalcular</span>'
-      : `<span>Preço <b>${BRL(r.preco)}</b> ${NICHOS[nicho].unidade}</span><span>Lucro <b>${BRL(r.lucro)}</b> (${PCT(r.margemPct)})</span>`;
+      : `<span>Preço <b>${BRL(r.preco)}</b> ${NICHOS[nicho].unidade}</span><span>Lucro <b>${BRL(r.lucro)}</b> (${PCT(r.margemPct)})</span>` +
+        (loteSalvo > 1 ? `<span>📦 Lote de <b>${loteSalvo}</b> de uma vez</span>` : '');
     return `<div class="produto"><h4>${NICHOS[nicho].emoji} ${escapeHtml(p.dados.nome || 'Sem nome')}</h4>
       <div class="nums">${nums}</div>
       <div class="acoes">
@@ -303,6 +337,7 @@ function renderProdutos() {
       selecionarNicho(nicho, false);
       editandoId = p.id; setVal('p-nome', p.dados.nome);
       NICHOS[nicho].campos.forEach(c => setVal('p-' + c.id, p.dados[c.id]));
+      garantirLote();
       calcularPreco(); irPara('precificar');
     } else if (b.dataset.acao === 'duplicar') {
       lista2.unshift({ id: 'p' + Date.now(), atualizadoEm: new Date().toISOString(),
@@ -454,6 +489,9 @@ window.scrollTo({ top: 0 });
 /* link direto: #equilibrio, #produtos etc., #nicho-palestrante
    ou #nicho-motorista-ajuda-manutencaoKm (abre o assistente do campo) */
 const abaInicial = location.hash.replace('#', '');
+const mExemplo = abaInicial.match(/^exemplo-([a-z]+)$/);
+if (mExemplo && EXEMPLOS[mExemplo[1]])
+  document.querySelector(`[data-exemplo="${mExemplo[1]}"]`).click();
 const mAjuda = abaInicial.match(/^nicho-([a-z]+)-ajuda-([A-Za-z]+)$/);
 if (mAjuda && NICHOS[mAjuda[1]]) {
   selecionarNicho(mAjuda[1], true);

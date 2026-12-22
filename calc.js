@@ -8,15 +8,27 @@
 
   /* Calculadora de preço completa.
      Taxas (cartão, marketplace, impostos) e margem são % DO PREÇO DE VENDA.
-     preço = custoBase / (1 - taxas% - margem%)  */
+     preço = custoBase / (1 - taxas% - margem%)
+     Produção em lote: quem faz várias unidades de uma vez (ex.: 6
+     frangos na mesma fornada) informa unidadesLote e o tempo TOTAL
+     do lote; tempo, mão de obra e gás/luz/água do lote são divididos
+     pelas unidades. Lote = 1 (ou campo vazio) é a conta de sempre:
+     um por vez, sem rateio. Custo do produto, embalagem e frete já
+     são por unidade. */
+  const loteDe = d => Math.max(Math.floor(n(d && d.unidadesLote)) || 1, 1);
   function precificar(d) {
+    d = d || {};
+    const lote = loteDe(d);
     const custoProduto = n(d.custoProduto), embalagem = n(d.embalagem);
     const tempoMin = n(d.tempoMin), valorHora = n(d.valorHora);
-    const maoDeObra = tempoMin / 60 * valorHora;
+    const maoDeObraLote = tempoMin / 60 * valorHora;
+    const maoDeObra = maoDeObraLote / lote;
+    const utilidadesLote = n(d.utilidadesLote);
+    const utilidadesPorUnidade = utilidadesLote / lote;
     const custosFixosMes = n(d.custosFixosMes), vendasMes = n(d.vendasMes);
     const fixoPorVenda = vendasMes > 0 ? custosFixosMes / vendasMes : 0;
     const frete = n(d.frete);
-    const custoBase = custoProduto + embalagem + maoDeObra + fixoPorVenda + frete;
+    const custoBase = custoProduto + embalagem + maoDeObra + utilidadesPorUnidade + fixoPorVenda + frete;
     const taxaCartao = n(d.taxaCartao), taxaMarketplace = n(d.taxaMarketplace), impostos = n(d.impostos);
     const taxasPct = taxaCartao + taxaMarketplace + impostos;
     const margemPct = n(d.margem);
@@ -33,7 +45,15 @@
     const lucroMarkup = precoMarkup - custoBase - precoMarkup * taxasPct / 100;
     const margemRealMarkup = precoMarkup > 0 ? lucroMarkup / precoMarkup * 100 : 0;
     return {
-      maoDeObra: r2(maoDeObra), fixoPorVenda: r2(fixoPorVenda), custoBase: r2(custoBase),
+      unidadesLote: lote, tempoMin, tempoPorUnidadeMin: r2(tempoMin / lote),
+      maoDeObraLote: r2(maoDeObraLote), maoDeObra: r2(maoDeObra),
+      utilidadesLote: r2(utilidadesLote), utilidadesPorUnidade: r2(utilidadesPorUnidade),
+      fixoPorVenda: r2(fixoPorVenda), custoBase: r2(custoBase),
+      /* totais da fornada/lote inteiro (preço, lucro e custo das N unidades) */
+      loteProducao: lote > 1 ? {
+        unidades: lote, preco: r2(preco * lote), lucro: r2(lucro * lote),
+        custoTotal: r2(custoTotal * lote), custoBase: r2(custoBase * lote)
+      } : null,
       taxasPct: r2(taxasPct), taxasValor: r2(taxasValor),
       preco: r2(preco), lucro: r2(lucro), margemPct: r2(margemPct),
       custoTotal: r2(custoTotal), sobraPor100: r2(margemPct),
@@ -161,17 +181,38 @@
     }
     if (nicho === 'calcados') {
       const perdas = Math.min(n(d.perdasPct), 99);
+      /* Produção em lote: pares que saem de uma vez dividem o tempo
+         total e o gás/luz/água do lote. Se o tempo do lote for
+         preenchido, ele manda na mão de obra por par; senão vale o
+         campo "mão de obra por par" de sempre. */
+      const lote = loteDe(d);
+      const tempoLoteMin = n(d.tempoLoteMin);
+      const maoObraPar = tempoLoteMin > 0
+        ? tempoLoteMin / 60 * n(d.valorHora) / lote
+        : n(d.maoObraPar);
+      const utilidadesPorPar = n(d.utilidadesLote) / lote;
+      const custoProducaoPar = n(d.materialPar) + maoObraPar + utilidadesPorPar;
       /* refugo: para sair 1 par bom, produz-se 1/(1-perdas) pares */
-      const producao = (n(d.materialPar) + n(d.maoObraPar)) / (1 - perdas / 100);
+      const producao = custoProducaoPar / (1 - perdas / 100);
       const fixo = fixoRateado(n(d.custosFixosMes), n(d.paresMes));
       const base = producao + n(d.embalagemPar) + fixo;
       const taxas = n(d.taxaCartao) + n(d.taxaMarketplace) + n(d.impostos);
-      const r = nucleo(base, taxas, margem, [
-        ['Material + mão de obra do par', n(d.materialPar) + n(d.maoObraPar)],
-        ['Perdas / refugo (' + perdas + '%)', producao - n(d.materialPar) - n(d.maoObraPar)],
+      const linhasCalcados = [
+        ['Material do par', n(d.materialPar)],
+        [tempoLoteMin > 0 && lote > 1
+          ? 'Mão de obra rateada (' + tempoLoteMin + ' min ÷ ' + lote + ' pares)'
+          : 'Mão de obra do par', maoObraPar]
+      ];
+      if (n(d.utilidadesLote) > 0) linhasCalcados.push(
+        [lote > 1 ? 'Gás, luz e água do lote ÷ ' + lote + ' pares' : 'Gás, luz e água',
+         utilidadesPorPar]);
+      linhasCalcados.push(
+        ['Perdas / refugo (' + perdas + '%)', producao - custoProducaoPar],
         ['Embalagem do par', n(d.embalagemPar)],
-        ['Parte dos custos fixos do mês', fixo]
-      ], { fixoPorVenda: r2(fixo) });
+        ['Parte dos custos fixos do mês', fixo]);
+      const r = nucleo(base, taxas, margem, linhasCalcados,
+        { fixoPorVenda: r2(fixo), unidadesLote: lote,
+          maoObraPar: r2(maoObraPar), utilidadesPorPar: r2(utilidadesPorPar) });
       if (!r.erro && n(d.tamanhoLote) > 0) {
         r.precoLote = r2(r.preco * n(d.tamanhoLote));
         r.lucroLote = r2(r.lucro * n(d.tamanhoLote));
@@ -179,19 +220,31 @@
       return r;
     }
     if (nicho === 'sorvete') {
+      /* A batelada já é o lote: ingredientes, energia e o tempo de
+         preparo da produção inteira são divididos pelos potes bons. */
       const potes = n(d.rendimentoPotes);
       const perdas = Math.min(n(d.perdasPct), 99);
       const batelada = n(d.ingredientesBatelada) + n(d.energiaBatelada);
+      const tempoBateladaMin = n(d.tempoBateladaMin);
+      const maoObraBatelada = tempoBateladaMin / 60 * n(d.valorHora);
       const potesBons = potes * (1 - perdas / 100);
       const custoPote = potesBons > 0 ? batelada / potesBons : 0;
+      const maoObraPote = potesBons > 0 ? maoObraBatelada / potesBons : 0;
       const fixo = fixoRateado(n(d.custosFixosMes), n(d.potesMes));
-      const base = custoPote + n(d.embalagemPote) + fixo;
+      const base = custoPote + maoObraPote + n(d.embalagemPote) + fixo;
       const taxas = n(d.taxaCartao) + n(d.taxaMarketplace) + n(d.impostos);
-      const r = nucleo(base, taxas, margem, [
-        ['Ingredientes + energia por pote', custoPote],
+      const linhasSorvete = [
+        ['Ingredientes + energia da batelada ÷ ' + r2(potesBons) + ' potes bons', custoPote]
+      ];
+      if (tempoBateladaMin > 0) linhasSorvete.push(
+        ['Seu tempo da batelada rateado (' + tempoBateladaMin + ' min ÷ ' + r2(potesBons) + ' potes)',
+         maoObraPote]);
+      linhasSorvete.push(
         ['Embalagem do pote', n(d.embalagemPote)],
-        ['Parte dos custos fixos do mês', fixo]
-      ], { fixoPorVenda: r2(fixo), potesBons: r2(potesBons) });
+        ['Parte dos custos fixos do mês', fixo]);
+      const r = nucleo(base, taxas, margem, linhasSorvete,
+        { fixoPorVenda: r2(fixo), potesBons: r2(potesBons),
+          maoObraBatelada: r2(maoObraBatelada), maoObraPote: r2(maoObraPote) });
       if (!r.erro && n(d.tamanhoPoteMl) > 0) r.precoPorLitro = r2(r.preco * 1000 / n(d.tamanhoPoteMl));
       return r;
     }
@@ -213,16 +266,29 @@
       }
       return r;
     }
-    /* produto físico, serviço e exemplos antigos: mesma conta de sempre */
+    /* produto físico, serviço e exemplos antigos: mesma conta de sempre,
+       agora com o rateio do lote quando a pessoa faz vários de uma vez */
     const r = precificar(d);
     if (r.erro) return r;
+    const lote = r.unidadesLote;
     r.linhas = [
-      { rotulo: nicho === 'servico' ? 'Materiais do serviço' : 'Produto / insumos', valor: r2(n(d.custoProduto)) },
-      { rotulo: 'Embalagem', valor: r2(n(d.embalagem)) },
-      { rotulo: 'Seu tempo (mão de obra)', valor: r.maoDeObra },
-      { rotulo: 'Parte dos custos fixos do mês', valor: r.fixoPorVenda },
-      { rotulo: nicho === 'servico' ? 'Deslocamento' : 'Frete / entrega', valor: r2(n(d.frete)) }
+      { rotulo: nicho === 'servico' ? 'Materiais do serviço (por atendimento)'
+                                   : 'Produto / insumos (por unidade)',
+        valor: r2(n(d.custoProduto)) },
+      { rotulo: 'Embalagem (por unidade)', valor: r2(n(d.embalagem)) },
+      { rotulo: lote > 1
+          ? 'Seu tempo rateado (' + n(d.tempoMin) + ' min ÷ ' + lote + ' de uma vez)'
+          : 'Seu tempo (mão de obra)',
+        valor: r.maoDeObra }
     ];
+    if (n(d.utilidadesLote) > 0) r.linhas.push({
+      rotulo: lote > 1
+        ? 'Gás, luz e água do lote ÷ ' + lote
+        : 'Gás, luz e água',
+      valor: r.utilidadesPorUnidade });
+    r.linhas.push(
+      { rotulo: 'Parte dos custos fixos do mês', valor: r.fixoPorVenda },
+      { rotulo: nicho === 'servico' ? 'Deslocamento' : 'Frete / entrega', valor: r2(n(d.frete)) });
     return r;
   }
 
@@ -435,13 +501,38 @@
     return { porPeca: r2(n(d.minutos) / 60 * n(d.valorHora)) };
   }
 
+  /* Quantos saem de uma vez (lote/fornada): vale o menor entre o que
+     cabe (forno, mesa, máquina) e o que a pessoa costuma fazer —
+     não adianta caber 10 se ela só faz 6 por vez. Um só preenchido
+     já resolve; nenhum = 1 (um por vez). */
+  function loteDeUmaVez(d) {
+    d = d || {};
+    const cabe = Math.floor(n(d.capacidade)), costuma = Math.floor(n(d.costumaFazer));
+    if (cabe > 0 && costuma > 0) return { unidades: Math.min(cabe, costuma) };
+    if (cabe > 0) return { unidades: cabe };
+    if (costuma > 0) return { unidades: costuma };
+    return { unidades: 1 };
+  }
+  /* Tempo total do lote: preparo + tempo preso acompanhando (forno,
+     máquina) + acabamento/embalar. É esse total que depois é
+     dividido pelas unidades do lote. */
+  function tempoTotalLote(d) {
+    d = d || {};
+    const preparo = n(d.minutosPreparo), acompanhando = n(d.minutosAcompanhando),
+          acabamento = n(d.minutosAcabamento);
+    return { preparo: r2(preparo), acompanhando: r2(acompanhando),
+             acabamento: r2(acabamento),
+             totalMin: r2(preparo + acompanhando + acabamento) };
+  }
+
   const estimadores = {
     manutencaoKmAno, MANUTENCAO_TIPICA, perdasDeContagem, PERDAS_TIPICAS,
     utilidadesPorReceita, POTENCIAS_TIPICAS, valorHoraMeta,
     FIXOS_GUIADOS, somaFixosGuiados, quantidadeMes,
     consumoVeiculo, CONSUMO_TIPICO, COMBUSTIVEL_REFERENCIA,
     rendimentoPotes, rendimentoPorcoes, MARGEM_SUGERIDA,
-    TAXAS_TIPICAS, IMPOSTOS_GUIA, trafegoPorVenda, maoObraPorPeca
+    TAXAS_TIPICAS, IMPOSTOS_GUIA, trafegoPorVenda, maoObraPorPeca,
+    loteDeUmaVez, tempoTotalLote
   };
 
   const api = { precificar, precificarNicho, porcentagem, equilibrio, cenarios, estimadores, _n: n };

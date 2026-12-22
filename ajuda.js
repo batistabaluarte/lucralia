@@ -93,27 +93,27 @@
 
     utilidades: {
       titulo: 'Água, luz e gás',
-      intro: 'Quem faz bolo, comida ou qualquer produção em casa gasta água, luz do forno e gás sem perceber. Aqui a gente estima esse gasto por receita — ele entra somado no custo.',
+      intro: 'Quem faz bolo, frango assado, comida ou qualquer produção em casa gasta água, luz do forno e gás sem perceber. Aqui a gente estima esse gasto da fornada/lote inteiro (ou da receita) — ele entra somado no campo, e o app divide pelos que saem de uma vez.',
       aplicar: 'add',
-      fmt: v => BRL(v) + ' por receita/produção',
+      fmt: v => BRL(v) + ' por lote/receita',
       corpo: () =>
         secao('💡 Luz (forno, fogão elétrico, batedeira…)',
           '<div class="aj-grade">' +
           campo('precoKwh', 'Preço da luz (R$ por kWh)', 0.95, 'Na conta de luz: total ÷ kWh consumidos. Sem saber, use 0,95.') +
           campo('potenciaKw', 'Potência do aparelho (kW)', 2, 'Forno elétrico ≈ 2 · air fryer ≈ 1,5 · batedeira ≈ 0,4.') +
-          campo('horasLuz', 'Horas ligado por receita', 1, 'Ex.: bolo assando 50 min ≈ 0,8 hora.') +
+          campo('horasLuz', 'Horas ligado por lote/receita', 1, 'Ex.: fornada de frango 1,5 hora no forno elétrico; bolo assando 50 min ≈ 0,8 hora.') +
           '</div>') +
         secao('🔥 Gás de cozinha',
           '<div class="aj-grade">' +
           campo('precoBotijao', 'Preço do botijão (R$)', 120) +
           campo('horasBotijao', 'Horas que o botijão dura', 60, 'Botijão de 13 kg rende umas 50–70 horas de forno/boca.') +
-          campo('horasGas', 'Horas de gás por receita', 1, 'Forno a gás ligado. Se usa forno elétrico, deixe 0.') +
+          campo('horasGas', 'Horas de gás por lote/receita', 1, 'Forno a gás ligado na fornada inteira. Se usa forno elétrico, deixe 0.') +
           '</div>') +
         secao('💧 Água',
           '<div class="aj-grade">' +
           campo('contaAguaMes', 'Conta de água do mês (R$)', 80) +
           campo('parteAguaPct', 'Parte usada na produção (%)', 30, 'Quanto da água da casa vai para o trabalho.') +
-          campo('producoesMes', 'Receitas/produções por mês', 60) +
+          campo('producoesMes', 'Lotes/receitas por mês', 60, 'Quantas fornadas ou receitas você faz no mês.') +
           '</div>'),
       ler: painel => {
         const v = id => painel.querySelector(`[data-aj="${id}"]`).value;
@@ -122,7 +122,7 @@
           horasGas: v('horasGas'), contaAguaMes: v('contaAguaMes'),
           parteAguaPct: v('parteAguaPct'), producoesMes: v('producoesMes') });
         return { valor: r.total,
-          texto: `Luz ${BRL(r.luz)} + gás ${BRL(r.gas)} + água ${BRL(r.agua)} = ${BRL(r.total)} por receita. Vai somar no custo que já está no campo.` };
+          texto: `Luz ${BRL(r.luz)} + gás ${BRL(r.gas)} + água ${BRL(r.agua)} = ${BRL(r.total)} por lote/receita. Vai somar no campo do lote inteiro, e o app divide pelas unidades.` };
       }
     },
 
@@ -328,6 +328,47 @@
         if (r.erro) return null;
         return { valor: r.porVenda, texto: `${BRL(Number(gasto))} ÷ ${NUM(Number(vendas), 0)} vendas = ${BRL(r.porVenda)} por venda.` };
       }
+    },
+
+    lote: {
+      titulo: 'Quantos saem de uma vez?',
+      intro: 'É quantas unidades você produz na mesma fornada, lote ou sessão — por exemplo, 6 frangos assados de uma vez no forno. Com esse número, o app divide o tempo de preparo e o gás/luz/água entre todas elas, e o custo de cada uma cai. Quem faz um por vez deixa 1.',
+      fmt: v => NUM(v, 0) + ' de uma vez',
+      corpo: () =>
+        '<div class="aj-grade">' +
+        campo('capacidade', 'Quantos cabem de uma vez?', 6, 'No forno, na mesa, na máquina ou na turma. Ex.: forno que cabe 6 frangos.') +
+        campo('costumaFazer', 'Quantos você costuma fazer de uma vez?', 6, 'No seu ritmo normal, sem forçar. Se sempre enche, repita o número de cima.') +
+        '</div>' +
+        '<p class="aj-dica">Vale o menor dos dois: não adianta caber 10 se você só faz 6 por vez — o tempo e o gás seriam divididos por 10 e o preço sairia curto.</p>',
+      ler: painel => {
+        const cabe = painel.querySelector('[data-aj="capacidade"]').value;
+        const costuma = painel.querySelector('[data-aj="costumaFazer"]').value;
+        const r = E.loteDeUmaVez({ capacidade: cabe, costumaFazer: costuma });
+        return { valor: r.unidades,
+          texto: r.unidades > 1
+            ? `${r.unidades} de uma vez: o tempo total e o gás/luz/água do lote serão divididos por ${r.unidades}.`
+            : 'Um por vez: sem rateio, a conta fica como sempre foi.' };
+      }
+    },
+
+    tempoLote: {
+      titulo: 'Tempo total do lote',
+      intro: 'Some o tempo da produção inteira, não de cada unidade: preparo, o tempo que você fica preso acompanhando o forno ou a máquina, e o acabamento. Depois o app divide esse total pelos que saem de uma vez — 90 minutos para 6 frangos são 15 minutos por frango.',
+      fmt: v => NUM(v, 0) + ' minutos no lote inteiro',
+      corpo: () =>
+        '<div class="aj-grade">' +
+        campo('minutosPreparo', 'Minutos de preparo', 30, 'Temperar, montar, cortar… antes de ir ao forno/máquina.') +
+        campo('minutosAcompanhando', 'Minutos acompanhando', 45, 'Tempo preso esperando/olhando o forno ou a máquina. Se você faz outra coisa produtiva nesse tempo, conte só parte.') +
+        campo('minutosAcabamento', 'Minutos de acabamento e embalar', 15, 'Tirar, esfriar, embalar o lote todo.') +
+        '</div>',
+      ler: painel => {
+        const v = id => painel.querySelector(`[data-aj="${id}"]`).value;
+        const r = E.tempoTotalLote({ minutosPreparo: v('minutosPreparo'),
+          minutosAcompanhando: v('minutosAcompanhando'), minutosAcabamento: v('minutosAcabamento') });
+        if (r.totalMin <= 0) return null;
+        return { valor: r.totalMin,
+          texto: `${NUM(r.preparo, 0)} de preparo + ${NUM(r.acompanhando, 0)} acompanhando + ${NUM(r.acabamento, 0)} de acabamento = ${NUM(r.totalMin, 0)} minutos no lote inteiro.` };
+      }
     }
   };
 
@@ -350,7 +391,13 @@
       case 'precoCombustivel': return { tipo: 'combustivel' };
       case 'rendimentoPotes': return { tipo: 'rendimento' };
       case 'energiaBatelada': return { tipo: 'utilidades' };
-      case 'custoProduto': return nicho === 'produto' ? { tipo: 'utilidades' } : null;
+      case 'unidadesLote': return { tipo: 'lote' };
+      case 'tempoMin':
+        /* motorista/entregador: tempo da corrida/entrega, sem lote */
+        return (nicho === 'produto' || nicho === 'servico') ? { tipo: 'tempoLote' } : null;
+      case 'tempoLoteMin': case 'tempoBateladaMin':
+        return { tipo: 'tempoLote' };
+      case 'utilidadesLote': return { tipo: 'utilidades' };
       case 'maoObraPar': return { tipo: 'maoObra' };
       case 'trafegoPorVenda': return { tipo: 'trafego' };
       case 'vendasMes': case 'corridasMes': case 'palestrasMes':
