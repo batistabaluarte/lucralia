@@ -24,10 +24,13 @@
 <!-- ============ PRECIFICAR ============ -->
 <section class="tela ativa" id="tela-precificar">
   <h2>Quanto cobrar?</h2>
-  <p class="intro">Preencha o que você gasta e quanto quer lucrar. O app monta o preço certo, já contando as taxas. Serve para produto ou serviço, de qualquer nicho.</p>
+  <p class="intro">Primeiro escolha o seu ramo. O app mostra os campos certos da sua profissão, com um exemplo preenchido que você pode editar. O resultado é sempre o mesmo: preço sugerido, lucro de verdade e o detalhamento.</p>
 
-  <div class="exemplos">
-    <span>Testar com um exemplo (pode editar tudo):</span>
+  <h3>Qual é o seu ramo?</h3>
+  <div class="nichos" id="nichos"></div>
+
+  <div class="exemplos" id="exemplos-gerais">
+    <span>Exemplos rápidos (pode editar tudo):</span>
     <div class="chips">
       <button data-exemplo="bolo">🎂 Bolo caseiro</button>
       <button data-exemplo="camiseta">👕 Camiseta</button>
@@ -36,61 +39,17 @@
     </div>
   </div>
 
-  <label>Nome do produto ou serviço
-    <input id="p-nome" type="text" placeholder="Ex.: Bolo de cenoura 1kg">
+  <p class="nicho-desc" id="nicho-desc"></p>
+  <label>Nome do produto, serviço ou trabalho
+    <input id="p-nome" type="text" placeholder="Ex.: Palestra de vendas">
   </label>
-
-  <h3>1 · O que você gasta para fazer</h3>
-  <div class="grade">
-    <label>Custo do produto / insumos (R$)
-      <input id="p-custoProduto" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
-      <small>Matéria-prima, mercadoria, ingredientes…</small></label>
-    <label>Embalagem (R$)
-      <input id="p-embalagem" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
-      <small>Caixa, sacola, etiqueta, pote…</small></label>
-    <label>Tempo que você gasta (minutos)
-      <input id="p-tempoMin" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-      <small>Seu tempo também é custo.</small></label>
-    <label>Quanto vale sua hora (R$)
-      <input id="p-valorHora" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
-      <small>Quanto você quer ganhar por hora trabalhada.</small></label>
-    <label>Frete / entrega por venda (R$)
-      <input id="p-frete" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
-      <small>Se o cliente paga o frete à parte, deixe zero.</small></label>
-  </div>
-
-  <h3>2 · Custos do mês (aluguel, luz, internet…)</h3>
-  <div class="grade">
-    <label>Custos fixos do mês (R$)
-      <input id="p-custosFixosMes" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
-      <small>Tudo que você paga todo mês, vendendo ou não.</small></label>
-    <label>Vendas por mês (estimativa)
-      <input id="p-vendasMes" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-      <small>Divide os custos fixos entre as vendas.</small></label>
-  </div>
-
-  <h3>3 · Taxas que saem do preço de venda</h3>
-  <div class="grade">
-    <label>Taxa do cartão (%)
-      <input id="p-taxaCartao" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-      <small>Veja na sua maquininha. Pix costuma ser 0.</small></label>
-    <label>Taxa de marketplace / app (%)
-      <input id="p-taxaMarketplace" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-      <small>iFood, Shopee, Mercado Livre… se usar.</small></label>
-    <label>Impostos (%)
-      <input id="p-impostos" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
-      <small>MEI costuma ser valor fixo; se for o seu caso, some nos custos fixos.</small></label>
-  </div>
-
-  <h3>4 · Quanto você quer lucrar</h3>
-  <label>Margem de lucro desejada (% do preço de venda)
-    <input id="p-margem" inputmode="decimal" type="number" step="any" min="0" placeholder="Ex.: 30">
-    <small>30% de margem quer dizer: de cada R$ 100 vendidos, R$ 30 são lucro limpo.</small></label>
+  <div id="p-campos"></div>
 
   <div id="p-resultado" class="resultado"></div>
   <button id="btnSalvar" class="principal">💾 Salvar em Meus produtos</button>
   <p class="nota" id="p-aviso-salvar"></p>
 </section>
+
 
 <!-- ============ PORCENTAGEM ============ -->
 <section class="tela" id="tela-porcentagem">

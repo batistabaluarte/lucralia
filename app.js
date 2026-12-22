@@ -14,76 +14,238 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 }));
 function irPara(tela) { document.querySelector(`nav button[data-tela="${tela}"]`).click(); }
 
-/* ---------- precificar ---------- */
-const CAMPOS = ['custoProduto','embalagem','tempoMin','valorHora','frete','custosFixosMes','vendasMes','taxaCartao','taxaMarketplace','impostos','margem'];
-let editandoId = null, ultimoCalculo = null, ultimosDados = null;
+/* ---------- precificar por nicho / profissão ---------- */
+const F = (id, rotulo, ajuda) => ({ id, rotulo, ajuda });
+const TAXAS_GERAIS = [
+  F('taxaCartao', 'Taxa do cartão (%)', 'Veja na sua maquininha. Pix costuma ser 0.'),
+  F('taxaMarketplace', 'Taxa de marketplace / app (%)', 'iFood, Shopee, Mercado Livre… se usar.'),
+  F('impostos', 'Impostos (%)', 'MEI costuma ser valor fixo; se for o seu caso, some nos custos fixos.')
+];
+const MARGEM = F('margem', 'Margem de lucro desejada (% do preço de venda)',
+  '30% de margem quer dizer: de cada R$ 100 vendidos, R$ 30 são lucro limpo.');
+const FIXOS = (qtdId, qtdRotulo) => [
+  F('custosFixosMes', 'Custos fixos do mês (R$)', 'Aluguel, luz, internet… tudo que você paga todo mês, vendendo ou não.'),
+  F(qtdId, qtdRotulo, 'Divide os custos fixos entre cada venda ou trabalho.')
+];
 
+const NICHOS = {
+  palestrante: { emoji: '🎤', nome: 'Palestrante', unidade: 'por palestra',
+    desc: 'Para quem vende palestra, aula ou treinamento: seu tempo de palco e de preparo valem dinheiro, e deslocamento e hospedagem entram na conta.',
+    campos: [
+      F('horasPalestra', 'Horas de palestra', 'Tempo no palco, em horas. Ex.: 2'),
+      F('horasPreparo', 'Horas de preparo e estudo', 'Tempo montando e ensaiando a palestra.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
+      F('deslocamento', 'Deslocamento (R$)', 'Passagem, combustível, pedágio, táxi… ida e volta.'),
+      F('hospedagemAlimentacao', 'Hospedagem e alimentação (R$)', 'Hotel e refeições da viagem, se saírem do seu bolso.'),
+      F('material', 'Material / apostila (R$)', 'Impressão, brindes, certificados…'),
+      ...FIXOS('palestrasMes', 'Palestras por mês (estimativa)'),
+      F('impostos', 'Impostos (%)', 'Nota fiscal, Simples, carnê-leão… conforme o seu caso.'),
+      F('taxaCartao', 'Taxa de cartão / plataforma (%)', 'Se receber por cartão ou plataforma de eventos.'),
+      MARGEM,
+      F('cacheAtual', 'Cachê que você cobra hoje (R$) — opcional', 'Preencha para ver quanto sobra de verdade nesse valor.')
+    ],
+    exemplo: { nome: 'Palestra motivacional (exemplo)', horasPalestra: 2, horasPreparo: 4, valorHora: 150, deslocamento: 200, hospedagemAlimentacao: 300, material: 50, custosFixosMes: 1000, palestrasMes: 5, impostos: 6, taxaCartao: 0, margem: 30, cacheAtual: 2000 } },
+  motorista: { emoji: '🚗', nome: 'Motorista particular', unidade: 'por corrida',
+    desc: 'Para motorista particular ou de aplicativo: combustível, desgaste do carro e seu tempo em cada corrida, com o preço por km no resultado.',
+    campos: [
+      F('km', 'Km da corrida', 'Distância total, incluindo ir buscar o passageiro.'),
+      F('consumoKmL', 'Consumo do carro (km por litro)', 'Ex.: carro que faz 10 km com 1 litro, coloque 10.'),
+      F('precoCombustivel', 'Preço do combustível (R$ por litro)', 'Preço na bomba.'),
+      F('manutencaoKm', 'Manutenção e pneus por km (R$)', 'Revisão, óleo, pneus e desgaste. Uma estimativa comum: R$ 0,40 a R$ 0,70 por km.'),
+      F('tempoMin', 'Tempo da corrida (minutos)', 'Do início ao fim, contando espera no trânsito.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora ao volante.'),
+      ...FIXOS('corridasMes', 'Corridas por mês (estimativa)'),
+      F('taxaApp', 'Taxa do aplicativo (%)', 'Quanto a plataforma fica de cada corrida. Corrida particular direta: 0.'),
+      F('impostos', 'Impostos (%)', 'Se emitir nota ou recolher sobre o valor.'),
+      MARGEM
+    ],
+    exemplo: { nome: 'Corrida aeroporto (exemplo)', km: 20, consumoKmL: 10, precoCombustivel: 6, manutencaoKm: 0.5, tempoMin: 60, valorHora: 30, custosFixosMes: 600, corridasMes: 100, taxaApp: 20, impostos: 0, margem: 30 } },
+  entregador: { emoji: '🛵', nome: 'Entregador particular', unidade: 'por entrega',
+    desc: 'Para entregador de moto, carro ou bike: combustível, desgaste do veículo e seu tempo em cada entrega, com preço por entrega e por km.',
+    campos: [
+      F('km', 'Km da entrega', 'Distância total, ida e volta se voltar vazio.'),
+      F('consumoKmL', 'Consumo do veículo (km por litro)', 'Moto costuma fazer 30 a 45 km por litro. Bike: deixe o combustível zerado.'),
+      F('precoCombustivel', 'Preço do combustível (R$ por litro)', 'Preço na bomba. Bike: 0.'),
+      F('manutencaoKm', 'Manutenção por km (R$)', 'Pneus, relação, freios e desgaste. Moto: algo como R$ 0,20 a R$ 0,40 por km.'),
+      F('tempoMin', 'Tempo da entrega (minutos)', 'Coleta, trajeto e espera no cliente.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhando.'),
+      ...FIXOS('corridasMes', 'Entregas por mês (estimativa)'),
+      F('taxaApp', 'Taxa do aplicativo (%)', 'Quanto a plataforma fica de cada entrega. Entrega particular direta: 0.'),
+      F('impostos', 'Impostos (%)', 'Se emitir nota ou recolher sobre o valor.'),
+      MARGEM
+    ],
+    exemplo: { nome: 'Entrega de encomenda (exemplo)', km: 8, consumoKmL: 40, precoCombustivel: 6, manutencaoKm: 0.3, tempoMin: 30, valorHora: 20, custosFixosMes: 300, corridasMes: 300, taxaApp: 15, impostos: 0, margem: 35 } },
+  calcados: { emoji: '👟', nome: 'Fabricante de calçados', unidade: 'por par',
+    desc: 'Para quem fabrica calçados: material e mão de obra por par, perdas de produção, embalagem e o preço do par e do lote.',
+    campos: [
+      F('materialPar', 'Material por par (R$)', 'Couro, tecido, sola, cola, linha, ilhós… tudo que entra num par.'),
+      F('maoObraPar', 'Mão de obra por par (R$)', 'Quanto custa produzir um par, somando corte, costura e montagem.'),
+      F('perdasPct', 'Perdas / refugo (%)', 'Pares com defeito ou material perdido. Ex.: 10 quer dizer que de cada 10 pares, 1 se perde.'),
+      F('embalagemPar', 'Embalagem por par (R$)', 'Caixa, papel de seda, etiqueta…'),
+      ...FIXOS('paresMes', 'Pares produzidos por mês (estimativa)'),
+      ...TAXAS_GERAIS,
+      MARGEM,
+      F('tamanhoLote', 'Pares por lote (opcional)', 'Para ver o preço e o lucro do lote fechado. Ex.: 12')
+    ],
+    exemplo: { nome: 'Tênis casual (exemplo)', materialPar: 40, maoObraPar: 30, perdasPct: 10, embalagemPar: 3, custosFixosMes: 2000, paresMes: 500, taxaCartao: 5, taxaMarketplace: 10, impostos: 0, margem: 35, tamanhoLote: 12 } },
+  sorvete: { emoji: '🍦', nome: 'Fabricante de sorvete', unidade: 'por pote',
+    desc: 'Para quem fabrica sorvete ou açaí: custo da batelada, rendimento em potes, perdas e o preço por pote e por litro.',
+    campos: [
+      F('ingredientesBatelada', 'Ingredientes da batelada (R$)', 'Leite, creme, açúcar, sabor… tudo que entra numa produção.'),
+      F('energiaBatelada', 'Energia da batelada (R$)', 'Luz da máquina, freezer e refrigeração dessa produção.'),
+      F('rendimentoPotes', 'Quantos potes a batelada rende', 'Quantidade de potes que saem de uma produção.'),
+      F('perdasPct', 'Perdas (%)', 'Sorvete que derrete, quebra ou não vende. Ex.: 10'),
+      F('embalagemPote', 'Embalagem por pote (R$)', 'Pote, tampa, rótulo, colher…'),
+      F('tamanhoPoteMl', 'Tamanho do pote (ml)', 'Ex.: pote de 500 ml. Serve para mostrar o preço por litro.'),
+      ...FIXOS('potesMes', 'Potes vendidos por mês (estimativa)'),
+      ...TAXAS_GERAIS,
+      MARGEM
+    ],
+    exemplo: { nome: 'Sorvete de creme 500ml (exemplo)', ingredientesBatelada: 120, energiaBatelada: 20, rendimentoPotes: 50, perdasPct: 10, embalagemPote: 1, tamanhoPoteMl: 500, custosFixosMes: 900, potesMes: 900, taxaCartao: 10, taxaMarketplace: 0, impostos: 0, margem: 40 } },
+  produto: { emoji: '📦', nome: 'Produto físico', unidade: 'por venda',
+    desc: 'Para quem vende ou cria produto físico de qualquer tipo: custo, embalagem, seu tempo, frete, taxas e margem.',
+    campos: [
+      F('custoProduto', 'Custo do produto / insumos (R$)', 'Matéria-prima, mercadoria, ingredientes…'),
+      F('embalagem', 'Embalagem (R$)', 'Caixa, sacola, etiqueta, pote…'),
+      F('tempoMin', 'Tempo que você gasta (minutos)', 'Seu tempo também é custo.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
+      F('frete', 'Frete / entrega por venda (R$)', 'Se o cliente paga o frete à parte, deixe zero.'),
+      ...FIXOS('vendasMes', 'Vendas por mês (estimativa)'),
+      ...TAXAS_GERAIS,
+      MARGEM
+    ],
+    exemplo: { nome: 'Bolo caseiro (exemplo)', custoProduto: 18, embalagem: 3.5, tempoMin: 60, valorHora: 20, frete: 0, custosFixosMes: 600, vendasMes: 60, taxaCartao: 0, taxaMarketplace: 0, impostos: 0, margem: 35 } },
+  infoproduto: { emoji: '💻', nome: 'Infoproduto / digital', unidade: 'por venda',
+    desc: 'Para curso, ebook, planilha, mentoria gravada e qualquer produto digital: produção rateada, plataforma, afiliado, tráfego e reembolso na conta.',
+    campos: [
+      F('custoProducao', 'Custo para produzir uma vez (R$)', 'Gravação, edição, design, página de vendas… tudo que gastou para criar.'),
+      F('vendasEsperadas', 'Vendas esperadas no total', 'Quantas vendas você espera fazer. Divide o custo de produção entre elas.'),
+      F('trafegoPorVenda', 'Tráfego / anúncio por venda (R$)', 'Quanto custa, em anúncio, conseguir cada venda. Sem anúncio: 0.'),
+      F('outrosCustosVenda', 'Outros custos por venda (R$)', 'Suporte, ferramentas, entrega… por venda.'),
+      F('taxaPlataforma', 'Taxa da plataforma (%)', 'Hotmart, Kiwify, Eduzz… veja a taxa do seu plano.'),
+      F('comissaoAfiliado', 'Comissão de afiliado (%)', 'Se afiliados vendem por você. Sem afiliado: 0.'),
+      F('reembolsoPct', 'Reembolsos (%)', 'Parte das vendas que volta como reembolso. Ex.: 5'),
+      F('impostos', 'Impostos (%)', 'Sobre o valor da venda, conforme o seu regime.'),
+      MARGEM
+    ],
+    exemplo: { nome: 'Curso online (exemplo)', custoProducao: 10000, vendasEsperadas: 500, trafegoPorVenda: 15, outrosCustosVenda: 0, taxaPlataforma: 10, comissaoAfiliado: 30, reembolsoPct: 5, impostos: 10, margem: 20 } },
+  servico: { emoji: '🛠️', nome: 'Serviço (geral)', unidade: 'por serviço',
+    desc: 'Para prestador de serviço de qualquer área: materiais, seu tempo, deslocamento, taxas e margem.',
+    campos: [
+      F('custoProduto', 'Materiais do serviço (R$)', 'Produtos e materiais que você usa no atendimento.'),
+      F('embalagem', 'Descartáveis / embalagem (R$)', 'Luvas, toalhas, embalagem… se houver.'),
+      F('tempoMin', 'Tempo do serviço (minutos)', 'Quanto tempo você leva em cada atendimento.'),
+      F('valorHora', 'Quanto vale sua hora (R$)', 'Quanto você quer ganhar por hora trabalhada.'),
+      F('frete', 'Deslocamento por serviço (R$)', 'Combustível ou passagem para ir atender.'),
+      ...FIXOS('vendasMes', 'Serviços por mês (estimativa)'),
+      ...TAXAS_GERAIS,
+      MARGEM
+    ],
+    exemplo: { nome: 'Manicure completa (exemplo)', custoProduto: 6, embalagem: 0, tempoMin: 60, valorHora: 25, frete: 0, custosFixosMes: 800, vendasMes: 80, taxaCartao: 3.5, taxaMarketplace: 0, impostos: 0, margem: 40 } }
+};
+
+let nichoAtual = 'produto', editandoId = null, ultimoCalculo = null, ultimosDados = null;
+
+function montarNichos() {
+  $('nichos').innerHTML = Object.entries(NICHOS).map(([id, n]) =>
+    `<button data-nicho="${id}" class="${id === nichoAtual ? 'ativo' : ''}"><span>${n.emoji}</span>${n.nome}</button>`).join('');
+  $('nichos').querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => selecionarNicho(b.dataset.nicho, true)));
+}
+function selecionarNicho(id, usarExemplo) {
+  nichoAtual = id; editandoId = null;
+  const n = NICHOS[id];
+  document.querySelectorAll('#nichos button').forEach(b => b.classList.toggle('ativo', b.dataset.nicho === id));
+  $('nicho-desc').textContent = n.emoji + ' ' + n.desc;
+  $('p-campos').innerHTML = '<div class="grade">' + n.campos.map(c =>
+    `<label>${c.rotulo}<input id="p-${c.id}" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+     <small>${c.ajuda}</small></label>`).join('') + '</div>';
+  n.campos.forEach(c => $('p-' + c.id).addEventListener('input', calcularPreco));
+  if (usarExemplo) {
+    setVal('p-nome', n.exemplo.nome);
+    n.campos.forEach(c => setVal('p-' + c.id, n.exemplo[c.id]));
+  }
+  $('p-aviso-salvar').textContent = '';
+  calcularPreco();
+}
 function dadosPrecificar() {
-  const d = { nome: val('p-nome').trim() };
-  CAMPOS.forEach(c => d[c] = val('p-' + c));
+  const d = { nome: val('p-nome').trim(), nicho: nichoAtual };
+  NICHOS[nichoAtual].campos.forEach(c => d[c.id] = val('p-' + c.id));
   return d;
+}
+function extrasHtml(r) {
+  const linhas = [];
+  if (r.precoPorKm) linhas.push(['Preço por km rodado', BRL(r.precoPorKm) + '/km']);
+  if (r.precoLote) linhas.push(['Preço do lote fechado', BRL(r.precoLote)], ['Lucro do lote', BRL(r.lucroLote)]);
+  if (r.precoPorLitro) linhas.push(['Preço por litro', BRL(r.precoPorLitro) + '/litro']);
+  if (r.vendasParaPagarProducao) linhas.push(
+    ['Sobra de cada venda (antes de pagar a produção)', BRL(r.sobraPorVenda)],
+    ['Vendas para pagar o custo de produção', r.vendasParaPagarProducao + ' vendas']);
+  if (r.cacheAtual) linhas.push(['No cachê atual de ' + BRL(r.cacheAtual) + ', sobra de verdade',
+    BRL(r.lucroCacheAtual) + (r.lucroCacheAtual < 0 ? ' ⚠️ prejuízo' : '')]);
+  return linhas.length
+    ? '<div class="linhas extras">' + linhas.map(l =>
+        `<div class="linha"><span>${l[0]}</span><b>${l[1]}</b></div>`).join('') + '</div>' : '';
 }
 function calcularPreco() {
   const d = dadosPrecificar();
-  const r = Precifica.precificar(d);
+  const r = Precifica.precificarNicho(nichoAtual, d);
   ultimosDados = d; ultimoCalculo = r.erro ? null : r;
   const box = $('p-resultado');
   if (r.erro) {
-    box.innerHTML = (CAMPOS.some(c => parseFloat(d[c]) > 0))
+    box.innerHTML = NICHOS[nichoAtual].campos.some(c => parseFloat(d[c.id]) > 0)
       ? `<div class="erro">⚠️ ${r.erro}</div>` : '';
     return;
   }
+  const unidade = NICHOS[nichoAtual].unidade;
   box.innerHTML = `
     <div class="destaque">
-      <div class="rotulo">Preço de venda sugerido</div>
+      <div class="rotulo">Preço sugerido ${unidade}</div>
       <div class="preco">${BRL(r.preco)}</div>
-      <div class="sub">Lucro limpo de <b>${BRL(r.lucro)}</b> em cada venda (${PCT(r.margemPct)} de margem)<br>
+      <div class="sub">Lucro limpo de <b>${BRL(r.lucro)}</b> ${unidade} (${PCT(r.margemPct)} de margem)<br>
       De cada R$ 100 vendidos, sobram <b>${BRL(r.sobraPor100)}</b> para você.</div>
     </div>
     <div class="linhas">
-      <div class="linha"><span>Produto / insumos</span><b>${BRL(parseFloat(d.custoProduto)||0)}</b></div>
-      <div class="linha"><span>Embalagem</span><b>${BRL(parseFloat(d.embalagem)||0)}</b></div>
-      <div class="linha"><span>Seu tempo (mão de obra)</span><b>${BRL(r.maoDeObra)}</b></div>
-      <div class="linha"><span>Parte dos custos fixos do mês</span><b>${BRL(r.fixoPorVenda)}</b></div>
-      <div class="linha"><span>Frete / entrega</span><b>${BRL(parseFloat(d.frete)||0)}</b></div>
+      ${r.linhas.map(l => `<div class="linha"><span>${l.rotulo}</span><b>${BRL(l.valor)}</b></div>`).join('')}
       <div class="linha"><span>Taxas (${PCT(r.taxasPct)} do preço)</span><b>${BRL(r.taxasValor)}</b></div>
-      <div class="linha"><span><b>Custo total de cada venda</b></span><b>${BRL(r.custoTotal)}</b></div>
+      <div class="linha"><span><b>Custo total ${unidade}</b></span><b>${BRL(r.custoTotal)}</b></div>
       <div class="linha"><span><b>Seu lucro</b></span><b>${BRL(r.lucro)}</b></div>
     </div>
+    ${extrasHtml(r)}
     <div class="aviso"><b>⚠️ Margem não é markup.</b> Querer ${PCT(r.margemPct)} de margem
       <b>não</b> é só somar ${PCT(r.margemPct)} em cima do custo. Veja a diferença:</div>
     <div class="comparacao">
       <div class="lado certo"><p>✅ <b>Do jeito certo</b><br>(margem de ${PCT(r.margemPct)})</p>
         <div class="valor">${BRL(r.preco)}</div>
-        <p>Lucro de ${BRL(r.lucro)} por venda</p></div>
+        <p>Lucro de ${BRL(r.lucro)} ${unidade}</p></div>
       <div class="lado errado"><p>❌ <b>Só somando ${PCT(r.margemPct)}</b><br>(markup)</p>
         <div class="valor">${BRL(r.precoMarkup)}</div>
         <p>Lucro de só ${BRL(r.lucroMarkup)} — margem real de ${PCT(r.margemRealMarkup)}.<br>
-        Você perderia ${BRL(r.diferencaMarkup)} em cada venda.</p></div>
+        Você perderia ${BRL(r.diferencaMarkup)} ${unidade}.</p></div>
     </div>`;
 }
-CAMPOS.forEach(c => $('p-' + c).addEventListener('input', calcularPreco));
 $('p-nome').addEventListener('input', () => { $('p-aviso-salvar').textContent = ''; });
 
-/* ---------- exemplos editáveis ---------- */
+/* ---------- exemplos rápidos antigos (continuam acessíveis) ---------- */
 const EXEMPLOS = {
-  bolo:     { nome:'Bolo caseiro (exemplo)', custoProduto:18, embalagem:3.5, tempoMin:60, valorHora:20, frete:0, custosFixosMes:600, vendasMes:60, taxaCartao:0, taxaMarketplace:0, impostos:0, margem:35 },
-  camiseta: { nome:'Camiseta estampada (exemplo)', custoProduto:22, embalagem:2, tempoMin:15, valorHora:20, frete:0, custosFixosMes:900, vendasMes:100, taxaCartao:4.99, taxaMarketplace:14, impostos:0, margem:30 },
-  manicure: { nome:'Manicure completa (exemplo)', custoProduto:6, embalagem:0, tempoMin:60, valorHora:25, frete:0, custosFixosMes:800, vendasMes:80, taxaCartao:3.5, taxaMarketplace:0, impostos:0, margem:40 },
-  marmita:  { nome:'Marmita do dia (exemplo)', custoProduto:9, embalagem:1.2, tempoMin:20, valorHora:18, frete:4, custosFixosMes:1200, vendasMes:300, taxaCartao:0, taxaMarketplace:12, impostos:0, margem:25 }
+  bolo:     { nicho: 'produto', nome:'Bolo caseiro (exemplo)', custoProduto:18, embalagem:3.5, tempoMin:60, valorHora:20, frete:0, custosFixosMes:600, vendasMes:60, taxaCartao:0, taxaMarketplace:0, impostos:0, margem:35 },
+  camiseta: { nicho: 'produto', nome:'Camiseta estampada (exemplo)', custoProduto:22, embalagem:2, tempoMin:15, valorHora:20, frete:0, custosFixosMes:900, vendasMes:100, taxaCartao:4.99, taxaMarketplace:14, impostos:0, margem:30 },
+  manicure: { nicho: 'servico', nome:'Manicure completa (exemplo)', custoProduto:6, embalagem:0, tempoMin:60, valorHora:25, frete:0, custosFixosMes:800, vendasMes:80, taxaCartao:3.5, taxaMarketplace:0, impostos:0, margem:40 },
+  marmita:  { nicho: 'produto', nome:'Marmita do dia (exemplo)', custoProduto:9, embalagem:1.2, tempoMin:20, valorHora:18, frete:4, custosFixosMes:1200, vendasMes:300, taxaCartao:0, taxaMarketplace:12, impostos:0, margem:25 }
 };
 document.querySelectorAll('[data-exemplo]').forEach(b => b.addEventListener('click', () => {
   const ex = EXEMPLOS[b.dataset.exemplo];
-  editandoId = null;
+  selecionarNicho(ex.nicho, false);
   setVal('p-nome', ex.nome);
-  CAMPOS.forEach(c => setVal('p-' + c, ex[c]));
+  NICHOS[ex.nicho].campos.forEach(c => setVal('p-' + c.id, ex[c.id]));
   calcularPreco();
   $('p-resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }));
 
 /* ---------- produtos salvos (só neste aparelho) ----------
    Cada item tem id + atualizadoEm: pronto para sincronizar depois,
-   se Junio quiser conta. Hoje: localStorage, funciona offline. */
+   se Junio quiser conta. Hoje: localStorage, funciona offline.
+   Itens antigos, sem nicho, abrem como produto físico. */
 const CHAVE = 'lucralia-produtos-v1';
 const CHAVE_ANTIGA = 'precifica-certo-produtos-v1'; /* nome provisório anterior */
 const lerProdutos = () => { try {
@@ -114,10 +276,11 @@ function renderProdutos() {
     return;
   }
   box.innerHTML = lista.map(p => {
-    const r = Precifica.precificar(p.dados);
+    const nicho = NICHOS[p.dados.nicho] ? p.dados.nicho : 'produto';
+    const r = Precifica.precificarNicho(nicho, p.dados);
     const nums = r.erro ? '<span>Recalcular</span>'
-      : `<span>Preço <b>${BRL(r.preco)}</b></span><span>Lucro <b>${BRL(r.lucro)}</b> (${PCT(r.margemPct)})</span>`;
-    return `<div class="produto"><h4>${escapeHtml(p.dados.nome || 'Sem nome')}</h4>
+      : `<span>Preço <b>${BRL(r.preco)}</b> ${NICHOS[nicho].unidade}</span><span>Lucro <b>${BRL(r.lucro)}</b> (${PCT(r.margemPct)})</span>`;
+    return `<div class="produto"><h4>${NICHOS[nicho].emoji} ${escapeHtml(p.dados.nome || 'Sem nome')}</h4>
       <div class="nums">${nums}</div>
       <div class="acoes">
         <button data-acao="abrir" data-id="${p.id}">Abrir / editar</button>
@@ -130,8 +293,10 @@ function renderProdutos() {
     const p = lista2.find(x => x.id === b.dataset.id);
     if (!p) return;
     if (b.dataset.acao === 'abrir') {
+      const nicho = NICHOS[p.dados.nicho] ? p.dados.nicho : 'produto';
+      selecionarNicho(nicho, false);
       editandoId = p.id; setVal('p-nome', p.dados.nome);
-      CAMPOS.forEach(c => setVal('p-' + c, p.dados[c]));
+      NICHOS[nicho].campos.forEach(c => setVal('p-' + c.id, p.dados[c.id]));
       calcularPreco(); irPara('precificar');
     } else if (b.dataset.acao === 'duplicar') {
       lista2.unshift({ id: 'p' + Date.now(), atualizadoEm: new Date().toISOString(),
@@ -188,7 +353,7 @@ function calcularEquilibrio() {
 ['e-fixos','e-preco','e-custo','e-taxas','e-meta'].forEach(id => $(id).addEventListener('input', calcularEquilibrio));
 $('btnImportarEquilibrio').addEventListener('click', () => {
   if (!ultimoCalculo) { alert('Faça primeiro um cálculo na aba Precificar.'); irPara('precificar'); return; }
-  setVal('e-fixos', ultimosDados.custosFixosMes);
+  setVal('e-fixos', ultimosDados.custosFixosMes || 0);
   setVal('e-preco', ultimoCalculo.preco);
   setVal('e-custo', (ultimoCalculo.custoBase - ultimoCalculo.fixoPorVenda).toFixed(2));
   setVal('e-taxas', ultimoCalculo.taxasPct);
@@ -268,9 +433,11 @@ $('btnInstalar').addEventListener('click', async () => {
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-/* começa com o exemplo do bolo para a pessoa já ver funcionando */
-document.querySelector('[data-exemplo="bolo"]').click();
+/* começa no produto físico com o exemplo do bolo já calculado */
+montarNichos();
+selecionarNicho('produto', true);
 window.scrollTo({ top: 0 });
-/* link direto para uma aba: #equilibrio, #produtos etc. */
+/* link direto: #equilibrio, #produtos etc., ou #nicho-palestrante */
 const abaInicial = location.hash.replace('#', '');
-if (document.querySelector(`nav button[data-tela="${abaInicial}"]`)) irPara(abaInicial);
+if (abaInicial.startsWith('nicho-') && NICHOS[abaInicial.slice(6)]) selecionarNicho(abaInicial.slice(6), true);
+else if (document.querySelector(`nav button[data-tela="${abaInicial}"]`)) irPara(abaInicial);

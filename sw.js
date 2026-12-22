@@ -1,4 +1,4 @@
-const CACHE = 'lucralia-v3';
+const CACHE = 'lucralia-v4';
 const ARQUIVOS = ['./', 'index.html', 'style.css', 'calc.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'logo.svg', 'favicon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
