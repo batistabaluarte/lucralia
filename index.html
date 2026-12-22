@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<title>Lucralia — Descubra quanto sobra de verdade em cada venda</title>
+<meta name="description" content="Lucralia: aplicativo gratuito de precificação para empreendedores de qualquer nicho. Descubra quanto sobra de verdade em cada venda.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="marca"><img class="logo" src="logo.svg" alt="Lucralia" width="52" height="52">
+    <div><h1>Lucralia</h1><p>Descubra quanto sobra de verdade em cada venda.</p></div>
+  </div>
+  <button id="btnInstalar" class="instalar" hidden>Instalar o app</button>
+</header>
+
+<main>
+<!-- ============ PRECIFICAR ============ -->
+<section class="tela ativa" id="tela-precificar">
+  <h2>Quanto cobrar?</h2>
+  <p class="intro">Preencha o que você gasta e quanto quer lucrar. O app monta o preço certo, já contando as taxas. Serve para produto ou serviço, de qualquer nicho.</p>
+
+  <div class="exemplos">
+    <span>Testar com um exemplo (pode editar tudo):</span>
+    <div class="chips">
+      <button data-exemplo="bolo">🎂 Bolo caseiro</button>
+      <button data-exemplo="camiseta">👕 Camiseta</button>
+      <button data-exemplo="manicure">💅 Manicure</button>
+      <button data-exemplo="marmita">🍱 Marmita</button>
+    </div>
+  </div>
+
+  <label>Nome do produto ou serviço
+    <input id="p-nome" type="text" placeholder="Ex.: Bolo de cenoura 1kg">
+  </label>
+
+  <h3>1 · O que você gasta para fazer</h3>
+  <div class="grade">
+    <label>Custo do produto / insumos (R$)
+      <input id="p-custoProduto" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
+      <small>Matéria-prima, mercadoria, ingredientes…</small></label>
+    <label>Embalagem (R$)
+      <input id="p-embalagem" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
+      <small>Caixa, sacola, etiqueta, pote…</small></label>
+    <label>Tempo que você gasta (minutos)
+      <input id="p-tempoMin" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+      <small>Seu tempo também é custo.</small></label>
+    <label>Quanto vale sua hora (R$)
+      <input id="p-valorHora" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
+      <small>Quanto você quer ganhar por hora trabalhada.</small></label>
+    <label>Frete / entrega por venda (R$)
+      <input id="p-frete" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
+      <small>Se o cliente paga o frete à parte, deixe zero.</small></label>
+  </div>
+
+  <h3>2 · Custos do mês (aluguel, luz, internet…)</h3>
+  <div class="grade">
+    <label>Custos fixos do mês (R$)
+      <input id="p-custosFixosMes" inputmode="decimal" type="number" step="any" min="0" placeholder="0,00">
+      <small>Tudo que você paga todo mês, vendendo ou não.</small></label>
+    <label>Vendas por mês (estimativa)
+      <input id="p-vendasMes" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+      <small>Divide os custos fixos entre as vendas.</small></label>
+  </div>
+
+  <h3>3 · Taxas que saem do preço de venda</h3>
+  <div class="grade">
+    <label>Taxa do cartão (%)
+      <input id="p-taxaCartao" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+      <small>Veja na sua maquininha. Pix costuma ser 0.</small></label>
+    <label>Taxa de marketplace / app (%)
+      <input id="p-taxaMarketplace" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+      <small>iFood, Shopee, Mercado Livre… se usar.</small></label>
+    <label>Impostos (%)
+      <input id="p-impostos" inputmode="decimal" type="number" step="any" min="0" placeholder="0">
+      <small>MEI costuma ser valor fixo; se for o seu caso, some nos custos fixos.</small></label>
+  </div>
+
+  <h3>4 · Quanto você quer lucrar</h3>
+  <label>Margem de lucro desejada (% do preço de venda)
+    <input id="p-margem" inputmode="decimal" type="number" step="any" min="0" placeholder="Ex.: 30">
+    <small>30% de margem quer dizer: de cada R$ 100 vendidos, R$ 30 são lucro limpo.</small></label>
+
+  <div id="p-resultado" class="resultado"></div>
+  <button id="btnSalvar" class="principal">💾 Salvar em Meus produtos</button>
+  <p class="nota" id="p-aviso-salvar"></p>
+</section>
+
+<!-- ============ PORCENTAGEM ============ -->
+<section class="tela" id="tela-porcentagem">
+  <h2>Porcentagem rápida</h2>
+  <p class="intro">As contas do dia a dia, sem complicação.</p>
+  <div class="cartao">
+    <h3>Desconto</h3>
+    <div class="grade">
+      <label>Preço (R$)<input id="pc-desc-preco" inputmode="decimal" type="number" step="any"></label>
+      <label>Desconto (%)<input id="pc-desc-pct" inputmode="decimal" type="number" step="any"></label>
+    </div><p class="saida" id="pc-desc-saida"></p>
+  </div>
+  <div class="cartao">
+    <h3>Acréscimo (reajuste, juros…)</h3>
+    <div class="grade">
+      <label>Valor (R$)<input id="pc-acr-preco" inputmode="decimal" type="number" step="any"></label>
+      <label>Acréscimo (%)<input id="pc-acr-pct" inputmode="decimal" type="number" step="any"></label>
+    </div><p class="saida" id="pc-acr-saida"></p>
+  </div>
+  <div class="cartao">
+    <h3>Quanto é X% de um valor?</h3>
+    <div class="grade">
+      <label>Porcentagem (%)<input id="pc-q-pct" inputmode="decimal" type="number" step="any"></label>
+      <label>De qual valor (R$)<input id="pc-q-valor" inputmode="decimal" type="number" step="any"></label>
+    </div><p class="saida" id="pc-q-saida"></p>
+  </div>
+  <div class="cartao">
+    <h3>Variação entre dois preços</h3>
+    <div class="grade">
+      <label>Preço antigo (R$)<input id="pc-v-antigo" inputmode="decimal" type="number" step="any"></label>
+      <label>Preço novo (R$)<input id="pc-v-novo" inputmode="decimal" type="number" step="any"></label>
+    </div><p class="saida" id="pc-v-saida"></p>
+  </div>
+</section>
+
+<!-- ============ EQUILÍBRIO ============ -->
+<section class="tela" id="tela-equilibrio">
+  <h2>Ponto de equilíbrio</h2>
+  <p class="intro">Quantas vendas por mês para pagar todas as contas e não ficar no vermelho — e quantas para bater sua meta de lucro.</p>
+  <button class="secundario" id="btnImportarEquilibrio">Usar os números da calculadora de preço</button>
+  <div class="grade">
+    <label>Custos fixos do mês (R$)<input id="e-fixos" inputmode="decimal" type="number" step="any">
+      <small>Aluguel, luz, internet, seu salário…</small></label>
+    <label>Preço de venda (R$)<input id="e-preco" inputmode="decimal" type="number" step="any"></label>
+    <label>Custo de cada venda (R$)<input id="e-custo" inputmode="decimal" type="number" step="any">
+      <small>Produto + embalagem + seu tempo + frete. Sem os custos fixos.</small></label>
+    <label>Taxas sobre a venda (%)<input id="e-taxas" inputmode="decimal" type="number" step="any">
+      <small>Cartão + marketplace + impostos.</small></label>
+    <label>Meta de lucro no mês (R$)<input id="e-meta" inputmode="decimal" type="number" step="any">
+      <small>Quanto você quer sobrar limpo, além das contas.</small></label>
+  </div>
+  <div id="e-resultado" class="resultado"></div>
+</section>
+
+<!-- ============ CENÁRIOS ============ -->
+<section class="tela" id="tela-cenarios">
+  <h2>E se eu der desconto?</h2>
+  <p class="intro">Veja o lucro real em cada forma de vender, antes de prometer desconto.</p>
+  <button class="secundario" id="btnImportarCenarios">Usar os números da calculadora de preço</button>
+  <div class="grade">
+    <label>Preço de venda (R$)<input id="c-preco" inputmode="decimal" type="number" step="any"></label>
+    <label>Custo total de cada venda (R$)<input id="c-custo" inputmode="decimal" type="number" step="any">
+      <small>Tudo que você gasta para entregar, sem as taxas da venda.</small></label>
+    <label>Desconto que pensa em dar (%)<input id="c-desconto" inputmode="decimal" type="number" step="any"></label>
+    <label>Taxa do cartão parcelado (%)<input id="c-cartao" inputmode="decimal" type="number" step="any"></label>
+    <label>Desconto no Pix à vista (%)<input id="c-pix" inputmode="decimal" type="number" step="any"></label>
+  </div>
+  <div id="c-resultado" class="resultado"></div>
+</section>
+
+<!-- ============ PRODUTOS ============ -->
+<section class="tela" id="tela-produtos">
+  <h2>Meus produtos e serviços</h2>
+  <p class="intro">Salvos neste aparelho, funcionam sem internet. Toque em um para abrir o cálculo e ajustar.</p>
+  <div id="lista-produtos"></div>
+</section>
+
+<!-- ============ APOIAR ============ -->
+<section class="tela" id="tela-apoiar">
+  <h2>❤️ Apoiar o Lucralia</h2>
+  <p class="intro">O Lucralia é <b>gratuito</b>: ninguém precisa pagar para usar, e todas as funções ficam liberadas para todo mundo, sem exceção.</p>
+
+  <div class="cartao apoiar">
+    <h3>Contribuir com o desenvolvimento</h3>
+    <p>Se o aplicativo te ajudou a precificar melhor e você quiser, pode fazer uma <b>contribuição voluntária</b>, de qualquer valor. Ela ajuda no desenvolvimento e nas futuras melhorias do Lucralia.</p>
+    <p class="apoiar-sem-obrigacao">Sem obrigação nenhuma: se não puder ou não quiser contribuir, continue usando normalmente. 🙂</p>
+
+    <div class="pix-caixa">
+      <span class="pix-rotulo">Chave Pix</span>
+      <p class="pix-chave" id="pixChave">Chave Pix em breve</p>
+      <p class="pix-recebedor">Recebedor: <b>Kauan Angel</b></p>
+      <button id="btnCopiarPix" class="principal" disabled>Copiar chave Pix</button>
+      <p class="nota" id="pixAviso"></p>
+    </div>
+
+    <p class="apoiar-obrigado">Obrigado por fazer parte! 🙏</p>
+  </div>
+
+  <p class="credito">Desenvolvido por <b>Kauan Angel</b></p>
+</section>
+
+<footer>
+  <button id="btnApoiarRodape" class="apoiar-rodape">❤️ Contribuir com o desenvolvimento</button>
+  <p class="gratuito">Lucralia · aplicativo gratuito · contribuição voluntária, sem obrigação</p>
+  <p>Seus números ficam só neste aparelho. Sem cadastro nesta versão.</p>
+  <p class="instalar-ajuda">Para instalar: no Android, menu ⋮ → “Instalar aplicativo”. No iPhone, botão Compartilhar → “Adicionar à Tela de Início”.</p>
+  <p class="credito">Desenvolvido por Kauan Angel</p>
+</footer>
+</main>
+
+<nav>
+  <button data-tela="precificar" class="ativo"><span>🏷️</span>Precificar</button>
+  <button data-tela="porcentagem"><span>%</span>Porcentagem</button>
+  <button data-tela="equilibrio"><span>⚖️</span>Equilíbrio</button>
+  <button data-tela="cenarios"><span>🔀</span>Cenários</button>
+  <button data-tela="produtos"><span>📦</span>Produtos</button>
+  <button data-tela="apoiar"><span>❤️</span>Apoiar</button>
+</nav>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

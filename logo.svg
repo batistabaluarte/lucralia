@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Lucralia">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#116149"/>
+      <stop offset="1" stop-color="#0b3d2e"/>
+    </linearGradient>
+    <linearGradient id="ouro" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9a227"/>
+      <stop offset="1" stop-color="#f2d57e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#fundo)"/>
+  <!-- Letra L -->
+  <path d="M150 118 h72 v252 h168 v72 H150 z" fill="url(#ouro)"/>
+  <!-- Seta de crescimento saindo da base do L -->
+  <polyline points="196,322 272,248 322,282 396,182" fill="none"
+            stroke="#f7ead0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M418 140 l6 78 -76 -26 z" fill="#f7ead0"/>
+</svg>
